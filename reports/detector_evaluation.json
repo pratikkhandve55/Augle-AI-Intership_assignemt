@@ -1,0 +1,97 @@
+{
+  "evaluation": {
+    "split": "source-grouped validation split",
+    "seed": 42,
+    "validation_fraction": 0.2,
+    "validation_records": 90,
+    "validation_source_groups": 30,
+    "checkpoint_epoch": 2,
+    "confidence_threshold": 0.5,
+    "iou_threshold": 0.5
+  },
+  "counts": {
+    "annotated_boxes": 33,
+    "annotated_images": 33,
+    "empty_images": 57,
+    "true_positives": 0,
+    "false_positives": 0,
+    "false_negatives": 33,
+    "false_positives_on_empty_images": 0
+  },
+  "metrics": {
+    "box_precision": 0.0,
+    "box_recall": 0.0,
+    "box_f1": 0.0,
+    "mean_best_iou_on_annotated_images": 0.26450026386948366,
+    "mean_iou_of_matched_true_positives": 0.0,
+    "empty_image_false_positive_rate": 0.0,
+    "confidence_threshold_sweep": [
+      {
+        "confidence_threshold": 0.0,
+        "true_positives": 2,
+        "false_positives": 88,
+        "false_negatives": 31,
+        "false_positives_on_empty_images": 57,
+        "precision": 0.022222222222222223,
+        "recall": 0.06060606060606061,
+        "f1": 0.03252032520325203,
+        "empty_image_false_positive_rate": 1.0,
+        "mean_iou_of_matched_true_positives": 0.5240670511855204
+      },
+      {
+        "confidence_threshold": 0.1,
+        "true_positives": 2,
+        "false_positives": 88,
+        "false_negatives": 31,
+        "false_positives_on_empty_images": 57,
+        "precision": 0.022222222222222223,
+        "recall": 0.06060606060606061,
+        "f1": 0.03252032520325203,
+        "empty_image_false_positive_rate": 1.0,
+        "mean_iou_of_matched_true_positives": 0.5240670511855204
+      },
+      {
+        "confidence_threshold": 0.25,
+        "true_positives": 2,
+        "false_positives": 79,
+        "false_negatives": 31,
+        "false_positives_on_empty_images": 48,
+        "precision": 0.024691358024691357,
+        "recall": 0.06060606060606061,
+        "f1": 0.03508771929824561,
+        "empty_image_false_positive_rate": 0.8421052631578947,
+        "mean_iou_of_matched_true_positives": 0.5240670511855204
+      },
+      {
+        "confidence_threshold": 0.5,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 33,
+        "false_positives_on_empty_images": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "empty_image_false_positive_rate": 0.0,
+        "mean_iou_of_matched_true_positives": 0.0
+      },
+      {
+        "confidence_threshold": 0.75,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 33,
+        "false_positives_on_empty_images": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "empty_image_false_positive_rate": 0.0,
+        "mean_iou_of_matched_true_positives": 0.0
+      }
+    ]
+  },
+  "limitations": [
+    "The annotations are draft labels and were previously found to contain false positives; these scores are not a reliable estimate of real-world accuracy.",
+    "The model emits at most one box per image, so this is not COCO mAP and is not a full multi-object detector evaluation.",
+    "Classification accuracy is not an appropriate single metric for object detection; precision, recall, F1, and IoU are reported instead.",
+    "Augmented records are grouped by source image before splitting; validation variants do not represent independent scenes."
+  ]
+}

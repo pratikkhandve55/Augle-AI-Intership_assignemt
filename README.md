@@ -1,127 +1,131 @@
-# Phase 1 — Image collection and annotations
+# Intelligent Data Pipeline: Robotic Arm Detection
 
-This pipeline collects images with Playwright, generates object annotations, stores them in COCO JSON, validates the dataset, and applies geometry-safe OpenCV transforms.
+An end-to-end assignment project covering browser-based collection, zero-shot box annotation, COCO validation, OpenCV preprocessing, a custom PyTorch detector, TensorBoard tracking, and a local RAG auditor with Python tools.
 
-## Checkpoint 1: install collection dependencies
+## Current results
 
-Use a virtual environment, then install Playwright and its Chromium browser. The remaining ML dependencies can be installed when we reach annotation.
+| Dataset / training check | Result |
+| --- | ---: |
+| Collected source images | 150 |
+| Images with at least one draft box | 52 |
+| Empty images | 98 |
+| Draft bounding-box annotations | 54 |
+| COCO categories | 1: industrial robotic arm |
+| Preprocessed samples | 450 (three variants per source image) |
+| Latest logged epoch | 10 |
+| Epoch 10 validation loss | 0.10946 |
+| Epoch 10 validation mean IoU | 0.26106 |
+| Evaluated checkpoint | epoch 2 (best logged validation loss) |
+| Held-out records / source images | 90 augmented records / 30 source images |
+| Box precision / recall at confidence 0.5, IoU 0.5 | 0.000 / 0.000 |
+| Box precision / recall at confidence 0.25, IoU 0.5 | 0.025 / 0.061 |
+
+The held-out detector scores are poor: at confidence 0.25 it produced 2 true positives, 79 false positives, and 31 false negatives across 33 target boxes; 48 of 57 empty validation records had a false positive. At confidence 0.5 it emitted no predictions. Earlier visual review also found false-positive labels, so these scores evaluate a noisy draft dataset rather than real-world performance. With one category, class imbalance across categories cannot be assessed. The 98 empty source images are not another class. `mean_iou` in the training log is a box metric on annotated samples; it is not segmentation accuracy.
+
+## Repository contents
+
+```text
+phase1/
+├── scripts/                 # collection, annotation, preprocessing, training, evaluation, RAG
+├── data/annotations/        # COCO annotations (150 image records, 54 draft boxes)
+├── data/sources.jsonl       # source URLs, attribution, dimensions, and license metadata
+├── data/rag_index/          # small local retrieval index; rebuildable
+├── reports/                 # held-out detector evaluation report
+├── README.md
+├── requirements.txt
+└── .gitignore
+```
+
+Downloaded images, augmented images, review sheets, checkpoints, TensorBoard logs, secrets, and the Python environment are intentionally excluded from Git. The source manifest records individual image licenses and attribution; check those terms before redistributing downloaded images.
+
+## Setup
+
+Use Python 3.11 or 3.12 for broad PyTorch and model-library compatibility.
 
 ```bash
-cd phase1
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install playwright pillow
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 python -m playwright install chromium
 ```
 
-## Checkpoint 2: collect images
+## Reproduce the pipeline
+
+### 1. Collect and curate images
 
 ```bash
-python scripts/collect_images.py --query "industrial robotic arm" --limit 150 --reset
-```
-
-Images are saved under `data/images/`; `data/sources.jsonl` records each original image URL, source page, dimensions, license, and artist. The collector uses Wikimedia Commons search pagination, skips images below 1200 pixels on the long edge or 600 pixels on the short edge, deduplicates by file hash, skips URLs already in the manifest, and resumes toward the same total target on later runs. It asks for an email or public URL to include in the User-Agent on every API and image request; that contact is sent to Wikimedia but is not written into the dataset. It backs off after rate limits. `--reset` clears earlier downloads; use it only for the first fresh high-resolution run. Review source terms and image reuse rights before using the dataset outside the assignment.
-
-## Checkpoint 3: visually curate the images
-
-Search results can include unrelated objects. Generate contact sheets before annotation:
-
-```bash
+python scripts/collect_images.py --query "industrial robotic arm" --limit 150
 python scripts/make_contact_sheets.py
 ```
 
-Review the sheets under `data/review/` and note which numbered images are not robotic arms. The script also backfills Commons file-page links in the manifest when the API omitted them. Keep only relevant images for the annotation step; if filtering leaves fewer than 150, refine the search terms and collect more.
+Review every contact sheet in `data/review/`. Search results can contain unrelated objects. The collector resumes from its source manifest and backs off on Wikimedia rate limits. It needs a contact address or public URL for the Wikimedia User-Agent; provide it when prompted. Do not use `--reset` unless you intend to remove the existing collection.
 
-## Checkpoint 4: generate draft boxes
-
-CLIP first screens images against the target and common distractor classes; Grounding DINO then proposes zero-shot boxes. The first run may download both model weights. The script excludes images that fail CLIP screening or have no target detection; review its predictions because these are draft labels. CLIP is an image-text similarity screen, not a guarantee that the image is relevant.
-
-```bash
-python -m pip install torch torchvision transformers
-python scripts/annotate_coco.py --threshold 0.45 --clip-threshold 0.45
-```
-
-The COCO file is written to `data/annotations/instances.json`. It uses one category (`industrial robotic arm`) and bounding boxes. The model's confidence threshold is adjustable with `--threshold`.
-
-To keep every scraped image in COCO (including images with no proposed boxes), bypass the CLIP screen and use `--include-empty`:
+### 2. Generate and review draft annotations
 
 ```bash
 python scripts/annotate_coco.py --no-clip --include-empty --threshold 0.45
-```
-
-Review all resulting boxes before training. Empty annotations mean confirmed background; remove any missed robotic-arm boxes from background images or add their boxes manually.
-
-## Checkpoint 5: validate COCO
-
-```bash
 python scripts/validate_coco.py
-```
-
-Fix validation errors before using the data in later phases.
-
-## Checkpoint 6: review labels visually
-
-COCO validation checks structure and geometry, not whether a box encloses the intended object. Render the predicted boxes, with the weakest detections first:
-
-```bash
 python scripts/review_annotations.py
 ```
 
-Review sheets are written under `data/review/annotations/`. Remove false-positive boxes and images before training. The current output has 148 detected images, so add at least two valid target images if your assignment requires 150 annotated images.
+The annotation script uses Grounding DINO to propose bounding boxes. These are machine-generated drafts: inspect every box, remove false positives, add missed objects, and verify that empty images truly contain no target before treating the labels as ground truth. The COCO validator checks file structure, image references, dimensions, box geometry, and area consistency; it cannot verify semantic correctness.
 
-## Checkpoint 7: preprocessing
-
-Review predicted boxes on sample images. Then implement resize/normalization and affine augmentation while applying the same geometry to boxes and masks.
-
-## Phase 2: custom PyTorch training
-
-The custom loader reads COCO image records and per-image bounding boxes. It trains on normalized arrays from `data/preprocessed/` and resizes them to 224×224 for a small from-scratch detector.
+### 3. Preprocess and train
 
 ```bash
-python -m pip install tensorboard
+python scripts/preprocess_coco.py
+python scripts/validate_coco.py data/preprocessed/instances.json
 python scripts/train_detector.py --epochs 40 --batch-size 4
 ```
 
-Open the metrics dashboard in another terminal:
+The custom `ScratchGridDetector` uses five CNN stages, residual blocks, and a 1×1 single-class grid head. Training uses focal objectness loss, Smooth L1 box loss, AdamW, `ReduceLROnPlateau`, early stopping, and a source-grouped validation split. It predicts at most one box per image. TensorBoard logs losses, mean IoU, learning rate, and example predictions:
 
 ```bash
 tensorboard --logdir runs/phase2/tensorboard
 ```
 
-### Architecture and training choices
+Open `http://localhost:6006` while TensorBoard is running.
 
-`ScratchGridDetector` is a custom five-stage CNN. Each stage uses a 3×3 convolution; stride-2 stages reduce spatial size from 224×224 to a 7×7 grid. Channel widths increase from 32 to 256 so early layers learn edges and textures while later layers represent larger object parts. Each stage has a two-convolution residual block to preserve features and improve gradient flow. A 1×1 convolution predicts five values per grid cell: objectness plus center offsets and normalized width/height for one robotic-arm box. No pretrained backbone is used.
+### 4. Evaluate the held-out detector
 
-The custom loss combines focal binary cross-entropy for grid-cell objectness with Smooth L1 box regression on positive cells. AdamW trains the model; `ReduceLROnPlateau` lowers the learning rate when validation loss stalls, and early stopping saves the best validation checkpoint. The split groups all augmented copies by `source_image_id`, so one original photo cannot leak into both train and validation. TensorBoard records train/validation losses, mean IoU, learning rate, and a sample image with ground-truth and predicted boxes each epoch.
+```bash
+python scripts/evaluate_detector.py
+```
 
-This is a small pipeline demonstration, not a reliable production detector: the current COCO file contains 150 images and 54 draft boxes across 52 images; earlier visual review found false positives, so labels need correction before any performance claim. Preprocessing creates 450 variants (three per original), but augmentation does not add independent scene diversity, so validation metrics will be noisy and the model can overfit.
+This loads the best checkpoint and evaluates the source-grouped validation split. It reports box precision, recall, F1 at configurable confidence and IoU thresholds, mean best IoU on annotated images, and false positives on empty images. The JSON result is written to `reports/detector_evaluation.json`.
 
-## Phase 3: agentic RAG auditor
+This is a one-prediction-per-image evaluation, not COCO mAP. The small dataset and unverified draft labels make all scores preliminary. Do not report classification accuracy as the detector's accuracy; use the defined box metrics and disclose the label limitations.
 
-`scripts/rag_auditor.py` chunks the COCO summary, annotation records, and TensorBoard scalar metrics. It embeds the chunks with `sentence-transformers/all-MiniLM-L6-v2` using the already installed Transformers/PyTorch stack, then stores the vectors and source chunks locally. At query time, the LLM retrieves relevant evidence and can call Python functions for exact dataset statistics, class counts, small-box checks, and recent training metrics.
+### 5. Build and query the RAG auditor
 
-Build the local vector index:
+Build its retrieval index from COCO records and TensorBoard metrics:
 
 ```bash
 python scripts/rag_auditor.py build
 ```
 
-The auditor defaults to local Ollama at `http://localhost:11434/v1` with `qwen3:1.7b`, so no API key is needed. Ollama’s CLI is in the app bundle for this setup:
+The auditor defaults to local Ollama (`qwen3:1.7b`) and needs no API key. Start Ollama in one terminal; in this setup its CLI is bundled in the Mac app:
 
 ```bash
 /Applications/Ollama.app/Contents/Resources/ollama serve
-/Applications/Ollama.app/Contents/Resources/ollama pull qwen3:1.7b
 ```
 
-If using a remote OpenAI-compatible provider instead, set `OPENAI_API_KEY`, `OPENAI_MODEL`, and optionally `OPENAI_BASE_URL` in your terminal. Never commit or share the key.
-
-Run two tool-calling demo scenarios:
+In another terminal, pull the model once if needed, then run two tool-call demonstrations:
 
 ```bash
+/Applications/Ollama.app/Contents/Resources/ollama pull qwen3:1.7b
 python scripts/rag_auditor.py query "How many images have annotations, and is the dataset class-balanced?"
 python scripts/rag_auditor.py query "Find boxes smaller than 0.1% of their image and summarize the latest validation loss and mean IoU."
 ```
 
-The first scenario calls the dataset statistics and class-count tools. The second calls the small-box and TensorBoard metric tools. The vector index is saved under `data/rag_index/` and can be rebuilt after the COCO file or training logs change.
+Each query shows the Python tool call, its exact result, and a verified summary. Trust the tool result and verified summary over the model's prose: small local LLMs may repeat calls or misstate metrics. The auditor includes a duplicate-call guard. A remote OpenAI-compatible model is optional; configure `OPENAI_API_KEY`, `OPENAI_MODEL`, and optionally `OPENAI_BASE_URL` without committing credentials.
 
-Each query prints the Python tool call and its exact JSON result before the model's explanation. Use those tool results as the source of truth; the local language model can still phrase an explanation incorrectly. Empty images are unlabeled examples, not additional classes. The current file has one category, 54 annotations across 52 annotated images, and 98 empty images.
+## Evaluation notes and limitations
+
+- There are 150 image records but only 54 draft boxes across 52 images; most records have no annotation.
+- The sole category has all 54 annotations. One category is insufficient to assess class imbalance.
+- A low-box-area scan found zero boxes below 0.1% of their image area; this does not establish label quality.
+- The logged epoch 10 values are validation loss `0.10946` and validation mean IoU `0.26106`. Training loss and validation metrics alone do not establish generalization.
+- The current dataset and model are for demonstrating pipeline integration. Manually correct labels and collect a larger, independently reviewed dataset before making accuracy claims.
+- Images are not committed because the local collection is about 3 GB and carries mixed Wikimedia Commons licenses. `data/sources.jsonl` preserves source and attribution metadata; readers can rebuild the collection with the script and their own contact details.
