@@ -10,7 +10,6 @@ __pycache__/
 !.env.example
 
 # Downloaded images and generated visual/preprocessing outputs
-data/images/
 data/preprocessed/
 data/review/
 

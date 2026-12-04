@@ -27,22 +27,28 @@ The held-out detector scores are poor: at confidence 0.25 it produced 2 true pos
 ```text
 phase1/
 ├── scripts/                 # collection, annotation, preprocessing, training, evaluation, RAG
+├── data/images/             # 150 source images, stored with Git LFS
 ├── data/annotations/        # COCO annotations (150 image records, 54 draft boxes)
 ├── data/sources.jsonl       # source URLs, attribution, dimensions, and license metadata
 ├── data/rag_index/          # small local retrieval index; rebuildable
 ├── reports/                 # held-out detector evaluation report
+├── ATTRIBUTION.md            # per-image creator, license, and source-page credits
 ├── README.md
 ├── requirements.txt
 └── .gitignore
 ```
 
-Downloaded images, augmented images, review sheets, checkpoints, TensorBoard logs, secrets, and the Python environment are intentionally excluded from Git. The source manifest records individual image licenses and attribution; check those terms before redistributing downloaded images.
+The 150 source images (about 771 MB total) are included through Git LFS. Generated augmented images, review sheets, checkpoints, TensorBoard logs, secrets, and the Python environment are excluded. Every image has its own creator and license entry in `ATTRIBUTION.md` and `data/sources.jsonl`; preserve these credits and check the linked terms before reusing the images.
 
 ## Setup
 
 Use Python 3.11 or 3.12 for broad PyTorch and model-library compatibility.
 
 ```bash
+brew install git-lfs
+git lfs install
+git lfs track "data/images/*"
+
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -59,7 +65,7 @@ python scripts/collect_images.py --query "industrial robotic arm" --limit 150
 python scripts/make_contact_sheets.py
 ```
 
-Review every contact sheet in `data/review/`. Search results can contain unrelated objects. The collector resumes from its source manifest and backs off on Wikimedia rate limits. It needs a contact address or public URL for the Wikimedia User-Agent; provide it when prompted. Do not use `--reset` unless you intend to remove the existing collection.
+Review every contact sheet in `data/review/`. Search results can contain unrelated objects. The collector resumes from its source manifest and backs off on Wikimedia rate limits. It needs a contact address or public URL for the Wikimedia User-Agent; provide it when prompted. Do not use `--reset` unless you intend to remove the existing collection. Regenerate human-readable credits after changing the manifest with `python scripts/export_attribution.py`.
 
 ### 2. Generate and review draft annotations
 
