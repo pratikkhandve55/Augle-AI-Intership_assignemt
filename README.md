@@ -24,6 +24,10 @@ The held-out detector scores are poor: at confidence 0.25 it produced 2 true pos
 
 ## Visual outputs
 
+Training and validation loss and mean IoU curves from the TensorBoard run. The validation curves are noisy and should be read alongside the held-out precision/recall results above.
+
+![Training and validation loss and mean IoU across ten epochs](reports/training_curves.png)
+
 Latest logged training example: ground-truth boxes are green and the model prediction is red. This is one example, not a summary of detector performance.
 
 ![Epoch 10 sample with ground truth in green and model prediction in red](reports/training_sample.png)
@@ -110,6 +114,8 @@ python scripts/evaluate_detector.py
 ```
 
 This loads the best checkpoint and evaluates the source-grouped validation split. It reports box precision, recall, F1 at configurable confidence and IoU thresholds, mean best IoU on annotated images, and false positives on empty images. The JSON result is written to `reports/detector_evaluation.json`.
+
+Regenerate the README metric chart from TensorBoard logs with `python scripts/export_training_curves.py`.
 
 This is a one-prediction-per-image evaluation, not COCO mAP. The small dataset and unverified draft labels make all scores preliminary. Do not report classification accuracy as the detector's accuracy; use the defined box metrics and disclose the label limitations.
 
