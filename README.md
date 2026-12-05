@@ -22,6 +22,16 @@ An end-to-end assignment project covering browser-based collection, zero-shot bo
 
 The held-out detector scores are poor: at confidence 0.25 it produced 2 true positives, 79 false positives, and 31 false negatives across 33 target boxes; 48 of 57 empty validation records had a false positive. At confidence 0.5 it emitted no predictions. Earlier visual review also found false-positive labels, so these scores evaluate a noisy draft dataset rather than real-world performance. With one category, class imbalance across categories cannot be assessed. The 98 empty source images are not another class. `mean_iou` in the training log is a box metric on annotated samples; it is not segmentation accuracy.
 
+## Visual outputs
+
+Latest logged training example: ground-truth boxes are green and the model prediction is red. This is one example, not a summary of detector performance.
+
+![Epoch 10 sample with ground truth in green and model prediction in red](reports/training_sample.png)
+
+Zero-shot annotation review sheet. It contains both relevant detections and visible false positives, which need manual correction before the dataset can support meaningful accuracy claims.
+
+![Grounding DINO annotation review sheet showing predicted boxes](reports/annotation_review_sample.jpg)
+
 ## Repository contents
 
 ```text
