@@ -41,6 +41,10 @@ Zero-shot annotation review sheet. It contains both relevant detections and visi
 ```text
 phase1/
 ├── scripts/                 # collection, annotation, preprocessing, training, evaluation, RAG
+├── app.py                   # lightweight FastAPI dashboard and audit API
+├── web/index.html           # live project dashboard
+├── render.yaml              # Render Blueprint
+├── requirements-render.txt  # lightweight cloud dependencies
 ├── data/images/             # 150 source images, stored with Git LFS
 ├── data/annotations/        # COCO annotations (150 image records, 54 draft boxes)
 ├── data/sources.jsonl       # source URLs, attribution, dimensions, and license metadata
@@ -143,6 +147,16 @@ python scripts/rag_auditor.py query "Find boxes smaller than 0.1% of their image
 
 Each query shows the Python tool call, its exact result, and a verified summary. Trust the tool result and verified summary over the model's prose: small local LLMs may repeat calls or misstate metrics. The auditor includes a duplicate-call guard. A remote OpenAI-compatible model is optional; configure `OPENAI_API_KEY`, `OPENAI_MODEL`, and optionally `OPENAI_BASE_URL` without committing credentials.
 
+## Live Render demo
+
+The FastAPI demo serves a dashboard, saved visual outputs, and JSON endpoints for dataset statistics, detector evaluation, and deterministic Python audits. It uses the lightweight `requirements-render.txt`; it does not download model weights or require API keys.
+
+1. Push the repository, including `render.yaml`, to GitHub.
+2. In Render, choose **New → Blueprint**, connect `Augle-AI-Intership_assignemt`, and deploy the Blueprint.
+3. After deployment succeeds, open the generated `onrender.com` URL. The dashboard is at `/`, API docs at `/docs`, and health check at `/api/health`.
+
+The deployed audit endpoint runs deterministic Python calculations over the committed COCO and evaluation JSON. The local Qwen/Ollama LLM RAG workflow remains available through `scripts/rag_auditor.py`; it is not part of this lightweight cloud deployment. On Render's Free plan, an idle web service can sleep after 15 minutes, and its first request after sleeping may take about a minute to wake.
+
 ## Evaluation notes and limitations
 
 - There are 150 image records but only 54 draft boxes across 52 images; most records have no annotation.
@@ -150,4 +164,4 @@ Each query shows the Python tool call, its exact result, and a verified summary.
 - A low-box-area scan found zero boxes below 0.1% of their image area; this does not establish label quality.
 - The logged epoch 10 values are validation loss `0.10946` and validation mean IoU `0.26106`. Training loss and validation metrics alone do not establish generalization.
 - The current dataset and model are for demonstrating pipeline integration. Manually correct labels and collect a larger, independently reviewed dataset before making accuracy claims.
-- Images are not committed because the local collection is about 3 GB and carries mixed Wikimedia Commons licenses. `data/sources.jsonl` preserves source and attribution metadata; readers can rebuild the collection with the script and their own contact details.
+- The 150 source images are stored with Git LFS. `ATTRIBUTION.md` and `data/sources.jsonl` preserve per-image source, creator, and license metadata. Generated preprocessing, review, and training files are excluded.

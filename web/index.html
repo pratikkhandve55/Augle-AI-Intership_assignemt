@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A live demo of a robotic-arm computer vision data pipeline, evaluation report, and audit API.">
+  <title>Robotic Arm Pipeline Auditor</title>
+  <style>
+    :root { color-scheme: light; --ink:#17231f; --muted:#61706a; --paper:#f5f7f4; --card:#fff; --line:#dce4df; --green:#157253; --red:#a23e38; --amber:#8d5b11; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif }
+    main { max-width:1120px; margin:0 auto; padding:36px 22px 64px }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:36px }
+    .brand { font-weight:750; letter-spacing:-.03em }
+    .pill { border:1px solid #b9d9ca; background:#e8f4ed; color:var(--green); border-radius:999px; padding:5px 12px; font-size:13px; font-weight:700 }
+    h1 { max-width:760px; margin:0; font-size:clamp(34px,6vw,58px); line-height:1.04; letter-spacing:-.05em }
+    .lede { max-width:720px; margin:18px 0 24px; color:var(--muted); font-size:18px }
+    .links { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:34px }
+    a.button { display:inline-block; text-decoration:none; border-radius:9px; padding:10px 15px; background:var(--ink); color:white; font-weight:650 }
+    a.button.secondary { background:white; color:var(--ink); border:1px solid var(--line) }
+    h2 { margin:40px 0 14px; font-size:24px; letter-spacing:-.03em }
+    .cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:13px; padding:18px }
+    .label { color:var(--muted); font-size:13px }
+    .value { margin-top:5px; font-size:30px; font-weight:750; letter-spacing:-.04em }
+    .sub { color:var(--muted); font-size:13px }
+    .notice { border-left:4px solid #d19b43; background:#fff8e9; padding:13px 16px; color:#614a24; border-radius:0 9px 9px 0; margin:20px 0 }
+    .results { overflow:auto; background:white; border:1px solid var(--line); border-radius:13px }
+    table { width:100%; border-collapse:collapse; min-width:560px }
+    th,td { padding:12px 15px; text-align:left; border-bottom:1px solid var(--line) }
+    th { color:var(--muted); font-size:13px; font-weight:650 }
+    tr:last-child td { border-bottom:0 }
+    .visuals { display:grid; grid-template-columns:1fr; gap:16px }
+    figure { margin:0; background:white; border:1px solid var(--line); border-radius:13px; padding:14px }
+    figure img { display:block; width:100%; height:auto; border-radius:7px }
+    figcaption { color:var(--muted); font-size:13px; margin:10px 2px 0 }
+    form { display:flex; gap:9px; margin:14px 0 }
+    input { min-width:0; flex:1; padding:12px 13px; border:1px solid #bdc9c2; border-radius:9px; font:inherit; background:white }
+    button { border:0; border-radius:9px; background:var(--green); color:white; padding:0 18px; font:inherit; font-weight:700; cursor:pointer }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#14211b; color:#e3efe8; border-radius:12px; padding:16px; min-height:70px; font-size:13px }
+    footer { margin-top:40px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:13px }
+    @media (max-width:720px) { main { padding:24px 15px 44px } .cards { grid-template-columns:repeat(2,minmax(0,1fr)) } header { margin-bottom:28px } .lede { font-size:16px } }
+    @media (max-width:430px) { form { flex-direction:column } button { min-height:44px } }
+  </style>
+</head>
+<body>
+<main>
+  <header><div class="brand">PIPELINE / CV</div><span class="pill">LIVE DEMO</span></header>
+  <h1>Robotic arm dataset auditor</h1>
+  <p class="lede">A small end-to-end computer vision pipeline: image collection, COCO annotations, custom PyTorch training, and evidence-backed dataset audits.</p>
+  <nav class="links"><a class="button" href="/docs">Explore API</a><a class="button secondary" href="https://github.com/pratikkhandve55/Augle-AI-Intership_assignemt">View source</a></nav>
+
+  <h2>Dataset snapshot</h2>
+  <section id="cards" class="cards" aria-live="polite"><div class="card">Loading dataset summary…</div></section>
+  <div class="notice"><strong>Read the evaluation carefully.</strong> The annotations are draft labels. This is a pipeline demonstration; the detector is not accurate enough for production use.</div>
+
+  <h2>Held-out detector results</h2>
+  <p class="sub">Source-grouped validation split; one predicted box per image. These are not COCO mAP scores.</p>
+  <div class="results"><table><thead><tr><th>Confidence / IoU</th><th>Precision</th><th>Recall</th><th>F1</th><th>TP / FP / FN</th></tr></thead><tbody id="metrics"><tr><td colspan="5">Loading evaluation…</td></tr></tbody></table></div>
+
+  <h2>Training outputs</h2>
+  <div class="visuals">
+    <figure><img src="/reports/training_curves.png" alt="Training and validation loss and mean IoU curves over ten epochs"><figcaption>Training and validation curves from TensorBoard. Validation metrics fluctuate and should not be treated as proof of generalization.</figcaption></figure>
+    <figure><img src="/reports/training_sample.png" alt="One training image with ground-truth box in green and prediction in red"><figcaption>Example training visualization: ground truth in green, model prediction in red.</figcaption></figure>
+    <figure><img src="/reports/annotation_review_sample.jpg" alt="Contact sheet of zero-shot object detections, including false positives"><figcaption>Zero-shot annotation review. Visible false positives show why human review is required.</figcaption></figure>
+  </div>
+
+  <h2>Ask the Python auditor</h2>
+  <p class="sub">Queries run deterministic Python checks against the committed COCO and evaluation files; no API key is required.</p>
+  <form id="audit-form"><input id="question" value="How many images have annotations, and is the dataset class-balanced?" aria-label="Audit question"><button type="submit">Audit</button></form>
+  <pre id="audit-output" aria-live="polite">Enter a question to see the exact tool evidence.</pre>
+  <footer>Free Render services can sleep after 15 minutes without requests; the first request after idle may take about a minute. Labels and scores are preliminary. See the repository README for methods and attribution.</footer>
+</main>
+<script>
+const number = value => new Intl.NumberFormat().format(value);
+async function loadSummary() {
+  const response = await fetch('/api/summary');
+  const data = await response.json();
+  const d = data.dataset;
+  const cards = [
+    ['Source images', number(d.images), 'Wikimedia Commons'],
+    ['Annotated images', number(d.annotated_images), `${(100*d.annotated_images/d.images).toFixed(1)}% coverage`],
+    ['Draft boxes', number(d.annotations), d.categories.map(c => c.name).join(', ')],
+    ['Empty images', number(d.empty_images), 'not an additional class'],
+  ];
+  document.querySelector('#cards').innerHTML = cards.map(([label,value,sub]) => `<article class="card"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></article>`).join('');
+  const sweep = data.evaluation.metrics.confidence_threshold_sweep;
+  document.querySelector('#metrics').innerHTML = sweep.filter(row => [0.25,0.5].includes(row.confidence_threshold)).map(row => `<tr><td>${row.confidence_threshold.toFixed(2)} / 0.50</td><td>${row.precision.toFixed(3)}</td><td>${row.recall.toFixed(3)}</td><td>${row.f1.toFixed(3)}</td><td>${row.true_positives} / ${row.false_positives} / ${row.false_negatives}</td></tr>`).join('');
+}
+async function runAudit(event) {
+  event.preventDefault();
+  const question = document.querySelector('#question').value;
+  const output = document.querySelector('#audit-output');
+  output.textContent = 'Calculating from the COCO and evaluation files…';
+  const response = await fetch(`/api/audit?question=${encodeURIComponent(question)}`);
+  const data = await response.json();
+  output.textContent = JSON.stringify(data, null, 2);
+}
+loadSummary().catch(error => document.querySelector('#cards').textContent = `Could not load summary: ${error}`);
+document.querySelector('#audit-form').addEventListener('submit', runAudit);
+</script>
+</body>
+</html>
